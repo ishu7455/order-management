@@ -1,0 +1,12 @@
+{
+  "name": "order-processing-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Saga-based order processing system: coordinator, four step services, and a notification service.",
+  "scripts": {
+    "test": "jest tests --runInBand"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0"
+  }
+}

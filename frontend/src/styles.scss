@@ -1,0 +1,197 @@
+:root {
+  --bg: #10131a;
+  --panel: #171c26;
+  --panel-raised: #1e2531;
+  --border: #2a3140;
+  --border-soft: #232a37;
+
+  --text-primary: #e7eaf0;
+  --text-muted: #8b93a7;
+  --text-faint: #5a6376;
+
+  --accent-pending: #7d8497;
+  --accent-progress: #e8a33d;
+  --accent-success: #45d483;
+  --accent-failed: #e15656;
+  --accent-attention: #c77dff;
+  --accent-shipped: #5b9df9;
+
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+
+  --radius: 8px;
+  --radius-sm: 5px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  background-image:
+    radial-gradient(circle at 15% 0%, rgba(91, 157, 249, 0.06), transparent 40%),
+    radial-gradient(circle at 85% 100%, rgba(232, 163, 61, 0.05), transparent 40%);
+  background-attachment: fixed;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+a {
+  color: inherit;
+}
+
+button {
+  font-family: var(--font-body);
+}
+
+::selection {
+  background: rgba(91, 157, 249, 0.35);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-shipped);
+  outline-offset: 2px;
+}
+
+/* ---- shared building blocks ------------------------------------------ */
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+}
+
+.btn {
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 13px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--panel-raised);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--text-faint);
+  background: #242b38;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--accent-shipped);
+  border-color: var(--accent-shipped);
+  color: #0a1220;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #74afff;
+  border-color: #74afff;
+}
+
+.btn-attention {
+  background: var(--accent-attention);
+  border-color: var(--accent-attention);
+  color: #1a0a2e;
+}
+
+.btn-attention:hover:not(:disabled) {
+  background: #d69bff;
+  border-color: #d69bff;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.pill.status-PENDING,
+.pill.status-IN_PROGRESS {
+  color: var(--accent-progress);
+  background: rgba(232, 163, 61, 0.12);
+  border-color: rgba(232, 163, 61, 0.3);
+}
+.pill.status-PENDING .pill-dot,
+.pill.status-IN_PROGRESS .pill-dot { background: var(--accent-progress); }
+
+.pill.status-PLACED {
+  color: var(--accent-success);
+  background: rgba(69, 212, 131, 0.12);
+  border-color: rgba(69, 212, 131, 0.3);
+}
+.pill.status-PLACED .pill-dot { background: var(--accent-success); }
+
+.pill.status-CANCELLING,
+.pill.status-CANCELLED {
+  color: var(--accent-failed);
+  background: rgba(225, 86, 86, 0.12);
+  border-color: rgba(225, 86, 86, 0.3);
+}
+.pill.status-CANCELLING .pill-dot,
+.pill.status-CANCELLED .pill-dot { background: var(--accent-failed); }
+
+.pill.status-NEEDS_ATTENTION {
+  color: var(--accent-attention);
+  background: rgba(199, 125, 255, 0.14);
+  border-color: rgba(199, 125, 255, 0.35);
+}
+.pill.status-NEEDS_ATTENTION .pill-dot { background: var(--accent-attention); }
+
+.pill.status-SHIPPED {
+  color: var(--accent-shipped);
+  background: rgba(91, 157, 249, 0.14);
+  border-color: rgba(91, 157, 249, 0.35);
+}
+.pill.status-SHIPPED .pill-dot { background: var(--accent-shipped); }

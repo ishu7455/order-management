@@ -1,0 +1,129 @@
+.back-link {
+  display: inline-block;
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: 12px;
+  margin-bottom: 18px;
+}
+
+.back-link:hover {
+  color: var(--text-primary);
+}
+
+.loading,
+.empty {
+  color: var(--text-muted);
+  padding: 30px 0;
+  text-align: center;
+}
+
+.header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+h1 {
+  font-size: 24px;
+}
+
+.sub {
+  color: var(--text-muted);
+  font-size: 13px;
+  margin: 6px 0 0;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.panel {
+  padding: 20px 22px;
+  margin-bottom: 18px;
+}
+
+.panel h2 {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-faint);
+  margin-bottom: 16px;
+  font-weight: 500;
+  font-family: var(--font-body);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+thead th {
+  text-align: left;
+  padding: 8px 10px;
+  color: var(--text-faint);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 500;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+tbody td {
+  padding: 10px;
+  border-bottom: 1px solid var(--border-soft);
+  vertical-align: top;
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.muted {
+  color: var(--text-faint);
+}
+
+.error-cell {
+  color: var(--accent-failed);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  max-width: 320px;
+}
+
+.event-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.event-log li {
+  display: grid;
+  grid-template-columns: 160px 180px 1fr;
+  gap: 12px;
+  font-size: 12.5px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.event-time {
+  color: var(--text-faint);
+}
+
+.event-type {
+  color: var(--accent-shipped);
+}
+
+.event-message {
+  color: var(--text-muted);
+  word-break: break-word;
+}

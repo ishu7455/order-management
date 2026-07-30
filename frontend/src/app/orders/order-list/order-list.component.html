@@ -1,0 +1,77 @@
+<div class="toolbar">
+  <div class="toolbar-left">
+    <h1>Orders</h1>
+    <span class="count mono" *ngIf="!loading">{{ total }} total</span>
+  </div>
+
+  <div class="toolbar-right">
+    <select class="select" [value]="statusFilter" (change)="onStatusChange($any($event.target).value)">
+      <option *ngFor="let opt of statusOptions" [value]="opt.value">{{ opt.label }}</option>
+    </select>
+    <button class="btn" (click)="runBulkLoad()" [disabled]="bulkLoadRunning">
+      {{ bulkLoadRunning ? 'Loading…' : 'Load orders_bulk.csv' }}
+    </button>
+  </div>
+</div>
+
+<p class="bulk-message mono" *ngIf="bulkLoadMessage">{{ bulkLoadMessage }}</p>
+
+<div class="card table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Order</th>
+        <th>Customer</th>
+        <th>Item</th>
+        <th>Amount</th>
+        <th>Status</th>
+        <th>Pipeline</th>
+        <th>Updated</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let order of orders">
+        <td class="mono"><a [routerLink]="['/orders', order.id]">{{ order.id }}</a></td>
+        <td>{{ order.customer }}</td>
+        <td class="mono">{{ order.sku }} × {{ order.qty }}</td>
+        <td class="mono">{{ order.amount }}</td>
+        <td>
+          <span class="pill" [ngClass]="'status-' + order.status">
+            <span class="pill-dot"></span>{{ order.status.replace('_', ' ') }}
+          </span>
+        </td>
+        <td><app-step-pipeline [steps]="order.steps || []" mode="compact"></app-step-pipeline></td>
+        <td class="mono muted">{{ order.updated_at | date: 'short' }}</td>
+        <td class="actions">
+          <button
+            class="btn btn-primary btn-sm"
+            *ngIf="order.status === 'PLACED'"
+            [disabled]="actionInFlight.has(order.id)"
+            (click)="markShipped(order)"
+          >
+            Mark shipped
+          </button>
+          <button
+            class="btn btn-attention btn-sm"
+            *ngIf="order.status === 'NEEDS_ATTENTION'"
+            [disabled]="actionInFlight.has(order.id)"
+            (click)="retryUndo(order)"
+          >
+            Retry
+          </button>
+        </td>
+      </tr>
+
+      <tr *ngIf="!loading && orders.length === 0">
+        <td colspan="8" class="empty">No orders match this filter yet.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="pagination" *ngIf="totalPages > 1">
+  <button class="btn btn-sm" [disabled]="page === 1" (click)="goToPage(page - 1)">Prev</button>
+  <span class="mono">Page {{ page }} / {{ totalPages }}</span>
+  <button class="btn btn-sm" [disabled]="page === totalPages" (click)="goToPage(page + 1)">Next</button>
+</div>

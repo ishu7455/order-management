@@ -1,0 +1,85 @@
+<a routerLink="/orders" class="back-link mono">&larr; back to orders</a>
+
+<div *ngIf="loading" class="loading">Loading…</div>
+<div *ngIf="notFound" class="empty">Order not found.</div>
+
+<ng-container *ngIf="detail as d">
+  <div class="header-row">
+    <div>
+      <h1 class="mono">{{ d.order.id }}</h1>
+      <p class="sub">{{ d.order.customer }} &middot; {{ d.order.sku }} × {{ d.order.qty }} &middot; ${{ d.order.amount }}</p>
+    </div>
+    <div class="header-actions">
+      <span class="pill" [ngClass]="'status-' + d.order.status">
+        <span class="pill-dot"></span>{{ d.order.status.replace('_', ' ') }}
+      </span>
+      <button class="btn btn-primary" *ngIf="d.order.status === 'PLACED'" [disabled]="actionRunning" (click)="markShipped()">
+        Mark shipped
+      </button>
+      <button class="btn btn-attention" *ngIf="d.order.status === 'NEEDS_ATTENTION'" [disabled]="actionRunning" (click)="retryUndo()">
+        Retry undo
+      </button>
+    </div>
+  </div>
+
+  <section class="card panel">
+    <h2>Pipeline</h2>
+    <app-step-pipeline [steps]="d.steps" mode="full"></app-step-pipeline>
+  </section>
+
+  <section class="card panel" *ngIf="d.order.fail_at || d.order.comp_fail_at">
+    <h2>Simulated faults</h2>
+    <p class="sub mono">
+      <span *ngIf="d.order.fail_at">fail_at: {{ d.order.fail_at }}</span>
+      <span *ngIf="d.order.fail_at && d.order.comp_fail_at"> &middot; </span>
+      <span *ngIf="d.order.comp_fail_at">comp_fail_at: {{ d.order.comp_fail_at }}</span>
+    </p>
+  </section>
+
+  <section class="card panel">
+    <h2>Steps</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Step</th>
+          <th>Action</th>
+          <th>Status</th>
+          <th>Attempts</th>
+          <th>Started</th>
+          <th>Finished</th>
+          <th>Last error</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let s of d.steps">
+          <td class="mono">{{ s.step_name }}</td>
+          <td class="mono">{{ s.action }}</td>
+          <td>
+            <span class="pill" [ngClass]="'status-' + (s.status === 'SUCCESS' ? 'PLACED' : s.status === 'FAILED' ? 'CANCELLED' : s.status === 'RETRYING' ? 'IN_PROGRESS' : 'PENDING')">
+              <span class="pill-dot"></span>{{ s.status }}
+            </span>
+          </td>
+          <td class="mono">{{ s.attempt_count }}</td>
+          <td class="mono muted">{{ s.started_at ? (s.started_at | date: 'short') : '—' }}</td>
+          <td class="mono muted">{{ s.finished_at ? (s.finished_at | date: 'short') : '—' }}</td>
+          <td class="error-cell">{{ s.last_error || '—' }}</td>
+        </tr>
+        <tr *ngIf="d.steps.length === 0">
+          <td colspan="7" class="empty">Not started yet.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card panel">
+    <h2>Audit log</h2>
+    <ol class="event-log">
+      <li *ngFor="let e of d.events">
+        <span class="mono muted event-time">{{ e.created_at | date: 'medium' }}</span>
+        <span class="mono event-type">{{ e.event_type }}</span>
+        <span class="event-message">{{ e.message }}</span>
+      </li>
+      <li *ngIf="d.events.length === 0" class="empty">No events recorded yet.</li>
+    </ol>
+  </section>
+</ng-container>

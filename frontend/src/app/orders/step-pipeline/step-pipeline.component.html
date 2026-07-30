@@ -1,0 +1,21 @@
+<div class="pipeline" [class.pipeline-full]="mode === 'full'">
+  <div class="row">
+    <ng-container *ngFor="let name of stepOrder; let i = index">
+      <div class="node-wrap" [title]="title(name, 'do')">
+        <span class="node" [ngClass]="dotClass(name, 'do')"></span>
+        <span class="node-label" *ngIf="mode === 'full'">{{ labels[name] }}</span>
+      </div>
+      <span class="edge" *ngIf="i < stepOrder.length - 1"></span>
+    </ng-container>
+  </div>
+
+  <div class="row row-undo" *ngIf="mode === 'full' && hasAnyUndo()">
+    <ng-container *ngFor="let name of stepOrder; let i = index">
+      <div class="node-wrap" [title]="title(name, 'undo')">
+        <span class="node node-sm" [ngClass]="dotClass(name, 'undo')"></span>
+        <span class="node-label node-label-sm" *ngIf="forStep(name, 'undo')">undo</span>
+      </div>
+      <span class="edge edge-undo" *ngIf="i < stepOrder.length - 1"></span>
+    </ng-container>
+  </div>
+</div>

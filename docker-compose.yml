@@ -1,0 +1,195 @@
+version: "3.8"
+
+x-php-base: &php-base
+  image: php:8.2-cli-alpine
+  working_dir: /app
+
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  order-service:
+    <<: *php-base
+    volumes:
+      - ./services-laravel/order-service:/app
+    command: sh -c "apk add --no-cache $$PHPIZE_DEPS icu-dev oniguruma-dev libzip-dev curl-dev >/dev/null && docker-php-ext-install pdo_mysql mbstring bcmath >/dev/null && (composer show >/dev/null 2>&1 || (curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer && composer install --no-interaction --prefer-dist)) && php artisan serve --host=0.0.0.0 --port=$$PORT"
+    environment:
+      PORT: 4001
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      DB_DATABASE: order_db
+    ports:
+      - "4001:4001"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  inventory-service:
+    <<: *php-base
+    volumes:
+      - ./services-laravel/inventory-service:/app
+    command: sh -c "apk add --no-cache $$PHPIZE_DEPS icu-dev oniguruma-dev libzip-dev curl-dev >/dev/null && docker-php-ext-install pdo_mysql mbstring bcmath >/dev/null && (composer show >/dev/null 2>&1 || (curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer && composer install --no-interaction --prefer-dist)) && php artisan serve --host=0.0.0.0 --port=$$PORT"
+    environment:
+      PORT: 4002
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      DB_DATABASE: inventory_db
+    ports:
+      - "4002:4002"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  payment-service:
+    <<: *php-base
+    volumes:
+      - ./services-laravel/payment-service:/app
+    command: sh -c "apk add --no-cache $$PHPIZE_DEPS icu-dev oniguruma-dev libzip-dev curl-dev >/dev/null && docker-php-ext-install pdo_mysql mbstring bcmath >/dev/null && (composer show >/dev/null 2>&1 || (curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer && composer install --no-interaction --prefer-dist)) && php artisan serve --host=0.0.0.0 --port=$$PORT"
+    environment:
+      PORT: 4003
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      DB_DATABASE: payment_db
+    ports:
+      - "4003:4003"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  shipping-service:
+    <<: *php-base
+    volumes:
+      - ./services-laravel/shipping-service:/app
+    command: sh -c "apk add --no-cache $$PHPIZE_DEPS icu-dev oniguruma-dev libzip-dev curl-dev >/dev/null && docker-php-ext-install pdo_mysql mbstring bcmath >/dev/null && (composer show >/dev/null 2>&1 || (curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer && composer install --no-interaction --prefer-dist)) && php artisan serve --host=0.0.0.0 --port=$$PORT"
+    environment:
+      PORT: 4004
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      DB_DATABASE: shipping_db
+    ports:
+      - "4004:4004"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  coordinator-service:
+    <<: *php-base
+    volumes:
+      - ./services-laravel/coordinator-service:/app
+      - ./data:/data
+    command: sh -c "apk add --no-cache $$PHPIZE_DEPS icu-dev oniguruma-dev libzip-dev curl-dev >/dev/null && docker-php-ext-install pdo_mysql mbstring bcmath >/dev/null && (composer show >/dev/null 2>&1 || (curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer && composer install --no-interaction --prefer-dist)) && php artisan serve --host=0.0.0.0 --port=$$PORT"
+    environment:
+      PORT: 4000
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      DB_DATABASE: coordinator_db
+      ORDER_SERVICE_URL: http://order-service:4001
+      INVENTORY_SERVICE_URL: http://inventory-service:4002
+      PAYMENT_SERVICE_URL: http://payment-service:4003
+      SHIPPING_SERVICE_URL: http://shipping-service:4004
+      WORKER_ID: coordinator-1
+    ports:
+      - "4000:4000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      order-service:
+        condition: service_started
+      inventory-service:
+        condition: service_started
+      payment-service:
+        condition: service_started
+      shipping-service:
+        condition: service_started
+
+  # Claims and drives orders through do/undo steps; runs separately from the API.
+  coordinator-worker:
+    <<: *php-base
+    volumes:
+      - ./services-laravel/coordinator-service:/app
+      - ./data:/data
+    command: sh -c "apk add --no-cache $$PHPIZE_DEPS icu-dev oniguruma-dev libzip-dev curl-dev >/dev/null && docker-php-ext-install pdo_mysql mbstring bcmath >/dev/null && (composer show >/dev/null 2>&1 || (curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer && composer install --no-interaction --prefer-dist)) && php artisan saga:work"
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      DB_DATABASE: coordinator_db
+      ORDER_SERVICE_URL: http://order-service:4001
+      INVENTORY_SERVICE_URL: http://inventory-service:4002
+      PAYMENT_SERVICE_URL: http://payment-service:4003
+      SHIPPING_SERVICE_URL: http://shipping-service:4004
+      WORKER_ID: coordinator-1
+    depends_on:
+      mysql:
+        condition: service_healthy
+      coordinator-service:
+        condition: service_started
+
+  notification-service:
+    <<: *php-base
+    volumes:
+      - ./services-laravel/notification-service:/app
+    command: sh -c "apk add --no-cache $$PHPIZE_DEPS icu-dev oniguruma-dev libzip-dev curl-dev >/dev/null && docker-php-ext-install pdo_mysql mbstring bcmath >/dev/null && (composer show >/dev/null 2>&1 || (curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer && composer install --no-interaction --prefer-dist)) && php artisan serve --host=0.0.0.0 --port=$$PORT"
+    environment:
+      PORT: 4005
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      DB_DATABASE: notification_db
+      COORDINATOR_URL: http://coordinator-service:4000
+      NOTIFICATION_CRON: "*/15 * * * *"
+    ports:
+      - "4005:4005"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      coordinator-service:
+        condition: service_started
+
+  # Runs the Laravel scheduler, which fires the notification job on NOTIFICATION_CRON.
+  notification-scheduler:
+    <<: *php-base
+    volumes:
+      - ./services-laravel/notification-service:/app
+    command: sh -c "apk add --no-cache $$PHPIZE_DEPS icu-dev oniguruma-dev libzip-dev curl-dev >/dev/null && docker-php-ext-install pdo_mysql mbstring bcmath >/dev/null && (composer show >/dev/null 2>&1 || (curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer && composer install --no-interaction --prefer-dist)) && php artisan schedule:work"
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      DB_DATABASE: notification_db
+      COORDINATOR_URL: http://coordinator-service:4000
+      NOTIFICATION_CRON: "*/15 * * * *"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      coordinator-service:
+        condition: service_started
+
+volumes:
+  mysql_data:
