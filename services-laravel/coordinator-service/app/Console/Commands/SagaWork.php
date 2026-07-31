@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
  * Long-running saga worker. Claims a batch of orders that need work (new,
  * mid-flight, or stuck in compensation) using SELECT ... FOR UPDATE SKIP
  * LOCKED, so multiple `saga:work` processes can run side by side without
- * claiming the same order twice. Mirrors services/coordinator-service/src/worker.js.
+ * claiming the same order twice.
  *
  * Run alongside `php artisan serve` (see docker-compose.yml), e.g.:
  *   php artisan saga:work
@@ -91,7 +91,7 @@ class SagaWork extends Command
             try {
                 $this->releaseClaim($orderId);
             } catch (\Throwable $e) {
-                // best-effort, matches worker.js's .catch(() => {})
+                // best-effort
             }
         }
     }

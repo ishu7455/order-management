@@ -5,7 +5,7 @@ namespace App\Support;
 /**
  * Maps each logical step to its "do" and "undo" action constants (matching
  * the fail_at / comp_fail_at values in orders_bulk.csv) and to the HTTP call
- * that performs it. Mirrors services/coordinator-service/src/config.js STEP_DEFS.
+ * that performs it.
  */
 class StepDefs
 {

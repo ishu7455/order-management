@@ -14,8 +14,6 @@ use Illuminate\Support\Facades\Log;
  * first "wins" and is the only one that actually sends. Every other attempt
  * for that order id is a no-op, which is what makes running the job on an
  * overlapping schedule, or with multiple replicas, safe.
- *
- * Mirrors services/notification-service/src/job.js.
  */
 class NotificationJob
 {

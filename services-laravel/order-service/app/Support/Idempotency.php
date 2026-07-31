@@ -10,9 +10,9 @@ use Illuminate\Support\Facades\DB;
  * instances. If the key was already processed, the previously stored
  * result is returned instead of re-running the closure.
  *
- * Mirrors services/*-service/src/idempotency.js: MySQL's UNIQUE key on
- * idem_key is the source of truth; a static in-process cache only ever
- * speeds up repeat lookups within a single PHP process and is safe to lose.
+ * MySQL's UNIQUE key on idem_key is the source of truth; a static
+ * in-process cache only ever speeds up repeat lookups within a single PHP
+ * process and is safe to lose.
  */
 class Idempotency
 {

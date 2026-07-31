@@ -28,7 +28,7 @@ watch it happen.
                      MySQL MySQL  MySQL   MySQL     (each service owns its own DB)
 ```
 
-* **Coordinator** (`services/coordinator-service`) owns no business data of its
+* **Coordinator** (`services-laravel/coordinator-service`) owns no business data of its
   own beyond the saga's bookkeeping: `orders` (status per order), `order_steps`
   (one row per step per direction, do/undo), and `order_events` (the audit
   log). A background worker claims unclaimed/expired orders with
@@ -85,7 +85,6 @@ services-laravel/
   coordinator-service/            the saga: worker, retries, bulk loader, REST API
   notification-service/           scheduled job, exactly-once notifications
 frontend/                         Angular app
-tests/                            Jest tests for the saga engine
 docker-compose.yml
 ```
 
@@ -94,7 +93,7 @@ docker-compose.yml
 ### Option A — Docker Compose (recommended)
 
 Requires Docker and Docker Compose, and internet access for the one-time
-`npm install` each container does on first start.
+`composer install` each container does on first start.
 
 ```bash
 docker compose up --build
@@ -104,8 +103,21 @@ This starts MySQL (auto-initialized from `db/init.sql`) and all five backend
 services. Once everything is up:
 
 ```bash
-# Seed the inventory service with the provided stock levels
-node scripts/seed-inventory.js http://localhost:4002
+# Seed the inventory service with the provided stock levels (data/sample_inventory.csv)
+curl -X POST http://localhost:4002/stock/seed \
+  -H "Content-Type: application/json" \
+  -d '{"items":[
+    {"sku":"WIDGET-A","available_qty":50000},
+    {"sku":"WIDGET-B","available_qty":50000},
+    {"sku":"GADGET-X","available_qty":50000},
+    {"sku":"GIZMO-PRO","available_qty":50000},
+    {"sku":"SENSOR-T1","available_qty":50000},
+    {"sku":"MODULE-Z","available_qty":50000},
+    {"sku":"CABLE-2M","available_qty":50000},
+    {"sku":"ADAPTER-USB-C","available_qty":50000},
+    {"sku":"BATTERY-AA","available_qty":50000},
+    {"sku":"PANEL-40W","available_qty":50000}
+  ]}'
 
 # Load the 2,500 sample orders (streamed, not held in memory)
 curl -X POST http://localhost:4000/admin/bulk-load
@@ -117,27 +129,29 @@ worker starts processing on its own; no extra step is needed.
 
 ### Option B — run everything by hand
 
-Requires Node.js 18+ and a local MySQL 8 server.
+Requires PHP 8.2+, Composer, and a local MySQL 8 server.
 
 ```bash
 # 1. Create the schema
 mysql -u root -p < db/init.sql
 
-# 2. Configure and start each backend service (repeat per service)
-cd services/order-service && cp .env.example .env && npm install && npm start
-cd services/inventory-service && cp .env.example .env && npm install && npm start
-cd services/payment-service && cp .env.example .env && npm install && npm start
-cd services/shipping-service && cp .env.example .env && npm install && npm start
-cd services/coordinator-service && cp .env.example .env && npm install && npm start
-cd services/notification-service && cp .env.example .env && npm install && npm start
+# 2. Configure and start each backend service (repeat per service, in its own
+#    terminal, using its port from docker-compose.yml)
+cd services-laravel/order-service && composer install && php artisan serve --port=4001
+cd services-laravel/inventory-service && composer install && php artisan serve --port=4002
+cd services-laravel/payment-service && composer install && php artisan serve --port=4003
+cd services-laravel/shipping-service && composer install && php artisan serve --port=4004
+cd services-laravel/coordinator-service && composer install && php artisan serve --port=4000
+cd services-laravel/coordinator-service && php artisan saga:work   # the worker, separate process
+cd services-laravel/notification-service && composer install && php artisan serve --port=4005
+cd services-laravel/notification-service && php artisan schedule:work   # fires the notification job on NOTIFICATION_CRON
 
-# 3. Seed stock and load orders
-node scripts/seed-inventory.js http://localhost:4002
-curl -X POST http://localhost:4000/admin/bulk-load
+# 3. Seed stock and load orders (see the curl commands under Option A)
 ```
 
-Edit each service's `.env` if your MySQL isn't on `localhost:3306` with
-`root`/`root`.
+Set each service's `DB_*` env vars (and the `*_SERVICE_URL` /
+`COORDINATOR_URL` vars used to call the other services) if your MySQL or
+service hosts/ports differ from `docker-compose.yml`'s defaults.
 
 ### Frontend
 
@@ -150,19 +164,6 @@ npm start        # ng serve, http://localhost:4200
 The app talks to the coordinator at `http://localhost:4000` by default
 (`frontend/src/environments/environment.ts`) — change `apiBaseUrl` there if
 your coordinator runs elsewhere.
-
-### Tests
-
-```bash
-npm install         # installs jest at the repo root
-npm test
-```
-
-`tests/saga.test.js` exercises the saga engine directly (mocking the DB and
-HTTP calls) and covers: all four steps succeeding, a step failing and
-everything already done being undone, an undo that keeps failing (Needs
-attention) followed by a successful manual retry, and — twice — that a step
-already marked `SUCCESS` is never re-executed on resume.
 
 ## Demoing the key scenarios
 
@@ -195,7 +196,7 @@ bulk file, an order reaching `Placed`, and a different order reaching
 ## Scaling notes
 
 * The bulk loader never holds the file in memory — it streams and batches
-  (`services/coordinator-service/src/bulkload.js`).
+  (`services-laravel/coordinator-service/app/Support/BulkLoader.php`).
 * The worker claims bounded batches with `SKIP LOCKED` and runs a bounded
   concurrency pool (`WORKER_CONCURRENCY` in `.env`), so more orders means more
   poll cycles, not more memory.

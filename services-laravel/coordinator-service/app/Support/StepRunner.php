@@ -11,9 +11,8 @@ use Illuminate\Support\Facades\Http;
  * Runs a set of steps (do or undo) for an order concurrently via Http::pool,
  * retrying failures round by round up to maxAttempts. Safe to call again
  * after a crash/restart - a step already marked SUCCESS is skipped, never
- * re-executed. Mirrors services/coordinator-service/src/stepRunner.js, but
- * dispatches every still-pending step's HTTP call for a round in parallel
- * (Node achieves the same fan-out via Promise.allSettled across runStep calls).
+ * re-executed. Every still-pending step's HTTP call for a round is
+ * dispatched in parallel.
  */
 class StepRunner
 {
